@@ -1,7 +1,11 @@
 # Keeps both Supabase projects awake (story #16): Free projects are paused after a week without
-# database activity, and between the pilot and the full rollout nobody may open the app for weeks.
-# Every 3 days, it calls current_period() in each project, the same request the staff form makes
-# when it opens. A failed call fails the job, and GitHub emails the repository owner.
+# enough database activity, and between the pilot and the full rollout nobody may open the app for weeks.
+# Every 3 days, it makes two calls in each project:
+# - keep_alive() (migration 0026), which updates a one-row table: a write, because reads alone did
+#   not stop the test project being paused (~20/11, task #121);
+# - current_period(), a read: the request the staff form makes when it opens, so a run also checks
+#   that the app's first request still works.
+# Both calls are always made; a failed one fails the job, and GitHub emails the repository owner.
 #
 # Secrets (GitHub > Settings > Secrets and variables > Actions): the URL and publishable key of each
 # project, the same values as .env.local (test) and Vercel's Production variables. Never a secret key.
@@ -30,7 +34,7 @@ jobs:
       matrix:
         project: [test, production]
     steps:
-      - name: Call current_period() in the ${{ matrix.project }} project
+      - name: Call keep_alive() and current_period() in the ${{ matrix.project }} project
         env:
           PROJECT: ${{ matrix.project }}
           TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
@@ -45,8 +49,22 @@ jobs:
             echo "::error::Missing secrets for the ${{ matrix.project }} project"
             exit 1
           fi
-          # --fail-with-body: an error answer fails the step; --retry: a short network hiccup does not.
-          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 30 \
-            -X POST "$URL/rest/v1/rpc/current_period" \
-            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
-          echo
+          # --fail-with-body: an error answer fails the call; --retry: a short network hiccup does not.
+          # The function returns curl's status itself: called after "||", bash -e does not apply inside
+          # it, and the final echo would otherwise turn a failed call into a success.
+          call() {
+            local status=0
+            echo "$1:"
+            curl --fail-with-body --silent --show-error --retry 3 --retry-delay 30 \
+              -X POST "$URL/rest/v1/rpc/$1" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' || status=$?
+            echo
+            return $status
+          }
+          # "|| failed=1": a failed call does not stop the step (bash -e), so the other is still made.
+          # The answers stay in the run's log as evidence: [{"last_ping_at": ..., "pings": n}] and
+          # [{"start_date": ..., "end_date": ..., "first_start": ...}].
+          failed=0
+          call keep_alive || failed=1
+          call current_period || failed=1
+          exit $failed
