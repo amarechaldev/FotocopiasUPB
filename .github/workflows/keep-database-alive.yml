@@ -1,10 +1,13 @@
 # Keeps both Supabase projects awake (story #16): Free projects are paused after a week without
 # enough database activity, and between the pilot and the full rollout nobody may open the app for weeks.
-# Every 3 days, it makes two calls in each project:
+# Twice a day, it makes two calls in each project:
 # - keep_alive() (migration 0026), which updates a one-row table: a write, because reads alone did
 #   not stop the test project being paused (~20/11, task #121);
 # - current_period(), a read: the request the staff form makes when it opens, so a run also checks
 #   that the app's first request still works.
+# Every 3 days was not enough: the test project was warned on 04/12 and paused on 05/12 although the
+# job had written on 29/11, 02/12 and 04/12 (task #121). Supabase asks for "a few requests each day"
+# and does not publish the threshold, so the calls are spread over the day, like real use.
 # Both calls are always made; a failed one fails the job, and GitHub emails the repository owner.
 #
 # Secrets (GitHub > Settings > Secrets and variables > Actions): the URL and publishable key of each
@@ -14,10 +17,10 @@ name: Keep the database alive
 
 on:
   schedule:
-    # 12:17 UTC (08:17 in La Paz) on days 1, 4, 7, ... 31 of each month: never more than 3 days
-    # apart, so one delayed or dropped run still leaves a margin before the 7-day limit.
+    # 00:17 and 12:17 UTC (20:17 and 08:17 in La Paz) every day. GitHub often starts scheduled runs
+    # hours late and sometimes drops one; two a day still leave calls on every day.
     # Not on the hour, when GitHub is busiest. Scheduled runs only start once this file is on main.
-    - cron: '17 12 */3 * *'
+    - cron: '17 0,12 * * *'
   # A "Run workflow" button in the Actions tab, to run it by hand.
   workflow_dispatch:
   # A run on every pull request that changes this file, to check it before merging.
