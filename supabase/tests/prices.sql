@@ -10,6 +10,17 @@ begin;
 
 delete from period_ends; -- default periods (undone by the rollback)
 
+-- The prices as the migrations seeded them, whatever the operator's screens changed in this project
+-- since (undone by the rollback too): the copy at 30 centavos from the first period; each size with
+-- one price, its earliest, moved to the first period (a size only becomes valid for longer, so the
+-- entries already saved stay valid); no size archived.
+delete from copy_prices;
+insert into copy_prices (from_month, price_centavos) values (first_period_month(), 30);
+delete from anillado_prices p
+where exists (select from anillado_prices q where q.size_mm = p.size_mm and q.from_month < p.from_month);
+update anillado_prices set from_month = first_period_month() where from_month <> first_period_month();
+update anillado_sizes set archived_from = null where archived_from is not null;
+
 -- Helpers (pg_temp: they disappear with the session) --------------------------------------
 
 create function pg_temp.as_operator() returns void
@@ -87,7 +98,7 @@ select apply_anillado_price(99::smallint, '2027-03-01', 900, '2027-03-10');
 
 create temp table t as
 select (select min(id) from areas where active) as area_id,
-       create_account('Prueba Precios Uno', '4444', array[(select min(id) from areas where active)],
+       create_account('Prueba Precios Uno', '4062', array[(select min(id) from areas where active)],
                       (select min(id) from areas where active)) as account_id;
 
 -- Not the operator: every operator function refuses --------------------------------------------
@@ -136,7 +147,7 @@ insert into e values ('mar', pg_temp.manual('2027-03-01', '[{"size_mm": 99, "qua
 -- Registering in February, by the operator or by staff: no price there yet.
 select pg_temp.expect_error($$select pg_temp.manual('2027-02-10', '[{"size_mm": 99, "quantity": 1}]')$$,
                             'anillado_size_not_valid');
-select pg_temp.expect_error(format($$select register_account_entry(%s, '4444', '2027-02-10', %s::smallint,
+select pg_temp.expect_error(format($$select register_account_entry(%s, '4062', '2027-02-10', %s::smallint,
   'Prueba precios 0020', 0, '[{"size_mm": 99, "quantity": 1}]')$$, t.account_id, t.area_id),
   'anillado_size_not_valid') from t;
 -- Editing an entry back into February.
