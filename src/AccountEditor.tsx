@@ -129,8 +129,8 @@ export function AccountEditor({ account, areas, onDone, onCancel }: Props) {
         {account.pinResetPending ? (
           <>
             <p className="hint">
-              Reinicio pendiente: la próxima vez que elija su nombre en la tablet, se le pedirá un
-              PIN nuevo. Su PIN anterior no funciona mientras tanto.
+              Reinicio pendiente: la próxima vez que elija su nombre para registrar un pedido, se le
+              pedirá un PIN nuevo. Su PIN anterior no funciona mientras tanto.
             </p>
             <button
               type="button"
@@ -149,8 +149,8 @@ export function AccountEditor({ account, areas, onDone, onCancel }: Props) {
         ) : (
           <>
             <p className="hint">
-              Si olvidó su PIN: hágalo con la persona presente. Luego ella elige un PIN nuevo en la
-              tablet. Nadie puede ver un PIN, tampoco usted.
+              Si olvidó su PIN: hágalo con la persona presente. Luego ella elige un PIN nuevo en el
+              celular del servicio. Nadie puede ver un PIN, tampoco usted.
             </p>
             <button
               type="button"
@@ -159,7 +159,7 @@ export function AccountEditor({ account, areas, onDone, onCancel }: Props) {
               onClick={() =>
                 act(
                   () => setPinReset(account.id, true),
-                  `✓ Reinicio de PIN iniciado para ${account.name}. La próxima vez que elija su nombre en la tablet, se le pedirá un PIN nuevo. Mientras tanto, su PIN anterior ya no funciona.`,
+                  `✓ Reinicio de PIN iniciado para ${account.name}. La próxima vez que elija su nombre para registrar un pedido, se le pedirá un PIN nuevo. Mientras tanto, su PIN anterior ya no funciona.`,
                 )
               }
             >
@@ -173,8 +173,8 @@ export function AccountEditor({ account, areas, onDone, onCancel }: Props) {
         <h3>{account.archived ? 'Cuenta archivada' : 'Archivar'}</h3>
         <p className="hint">
           {account.archived
-            ? 'No aparece en la lista de nombres de la tablet. Sus pedidos se conservan.'
-            : 'Para quien ya no hace pedidos: desaparece de la lista de nombres de la tablet, y sus pedidos se conservan. Se puede reactivar.'}
+            ? 'No aparece en la lista de nombres para registrar pedidos. Sus pedidos se conservan.'
+            : 'Para quien ya no hace pedidos: desaparece de la lista de nombres para registrar pedidos, y sus pedidos se conservan. Se puede reactivar.'}
         </p>
         <button
           type="button"

@@ -81,14 +81,14 @@ describe('archivedAreasNotice', () => {
 describe('affectedAccountsWarning', () => {
   test('one name: verbs in singular', () => {
     expect(affectedAccountsWarning(['Ana'], ['Beto'])).toEqual({
-      main: 'Es el área principal de: Ana. La próxima vez que elija su nombre en la tablet, deberá elegir otra área principal.',
+      main: 'Es el área principal de: Ana. La próxima vez que elija su nombre para registrar un pedido, deberá elegir otra área principal.',
       other: 'También la tiene: Beto. Verá un aviso la próxima vez que elija su nombre.',
     })
   })
 
   test('several names: verbs in plural', () => {
     expect(affectedAccountsWarning(['Ana', 'Carla'], ['Beto', 'Dina'])).toEqual({
-      main: 'Es el área principal de: Ana, Carla. La próxima vez que elijan su nombre en la tablet, deberán elegir otra área principal.',
+      main: 'Es el área principal de: Ana, Carla. La próxima vez que elijan su nombre para registrar un pedido, deberán elegir otra área principal.',
       other: 'También la tienen: Beto, Dina. Verán un aviso la próxima vez que elijan su nombre.',
     })
   })

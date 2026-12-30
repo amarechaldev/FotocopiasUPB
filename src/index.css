@@ -22,7 +22,7 @@
 
   --radius: 0.6rem;
   --shadow: 0 2px 10px rgb(9 24 89 / 0.08);
-  --control-height: 3.5rem; /* large touch targets for the tablet */
+  --control-height: 3.5rem; /* large touch targets for the shared phone */
 }
 
 body {
@@ -437,7 +437,7 @@ fieldset:disabled fieldset {
   font-size: 1.1rem;
 }
 
-/* Admin screens are used on a computer: more width, smaller text than the tablet */
+/* Admin screens are used on a computer: more width, smaller text than the shared phone */
 main.wide {
   max-width: 80rem;
   display: flex;
