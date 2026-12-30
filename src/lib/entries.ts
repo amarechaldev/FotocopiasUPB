@@ -1,5 +1,6 @@
 import type { CommonDescription } from '../domain/descriptions'
 import type { Period } from '../domain/periods'
+import { PinRefusedError, pinRefusal, type PinRefusal } from './entryErrors'
 import { supabase } from './supabase'
 
 export type Area = {
@@ -82,8 +83,8 @@ export async function fetchCurrentPeriod(): Promise<CurrentPeriod> {
 export const SAVE_TIMEOUT_MS = 15_000
 
 // Saves the entry and its anillados in one transaction if the PIN is right,
-// and returns the entry's number.
-// Errors come back as codes (see entryErrorMessage).
+// and returns the entry's number. A refused PIN throws a PinRefusedError (migration 0028); the
+// other errors come back as codes (see entryErrorMessage).
 export async function registerAccountEntry(entry: AccountEntry): Promise<number> {
   const { data, error } = await supabase
     .rpc('register_account_entry', {
@@ -97,20 +98,22 @@ export async function registerAccountEntry(entry: AccountEntry): Promise<number>
     })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
   if (error) throw error
-  return data
+  // Before 0028 the answer was the number itself (kept while the migration is not applied yet).
+  if (typeof data === 'number') return data
+  const refusal = pinRefusal(data)
+  if (refusal) throw new PinRefusedError(refusal)
+  return (data as { id: number }).id
 }
 
-export type UndoResult = { kind: 'undone' } | { kind: 'pin_wrong'; attemptsLeft: number }
+export type UndoResult = { kind: 'undone' } | PinRefusal
 
-// Removes an entry just saved, with its account's PIN (migration 0025). A wrong PIN is a result,
-// with the attempts left; the other refusals come back as codes (see undoMessages).
+// Removes an entry just saved, with its account's PIN (migration 0025). A refused PIN is a result
+// (since 0028 counted for the whole account); the other refusals come back as codes (see
+// undoMessages).
 export async function undoEntry(entryId: number, pin: string): Promise<UndoResult> {
   const { data, error } = await supabase
     .rpc('undo_entry', { p_entry_id: entryId, p_pin: pin })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
   if (error) throw error
-  const row = data as { result: string; attempts_left?: number }
-  return row.result === 'undone'
-    ? { kind: 'undone' }
-    : { kind: 'pin_wrong', attemptsLeft: row.attempts_left ?? 0 }
+  return pinRefusal(data) ?? { kind: 'undone' }
 }

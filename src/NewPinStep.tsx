@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { checkPin, pinDigits } from './domain/pin'
+import { PIN_RULE_HINT, checkPin, pinDigits } from './domain/pin'
 import { setNewPin, type Account } from './lib/accounts'
 import { ENTRY_MESSAGES, entryErrorMessage, isRefusal } from './lib/entryErrors'
 import { scrollToTopOfScreen } from './scrollToTop'
@@ -69,8 +69,8 @@ export function NewPinStep({ account, notice, onSaved, onCancelled }: Props) {
         </div>
       )}
       <p className="hint">
-        La operadora reinició su PIN. Elija 4 números nuevos. No los comparta: nadie más puede
-        verlos.
+        La operadora reinició su PIN. Elija 4 números nuevos. {PIN_RULE_HINT} No los comparta:
+        nadie más puede verlos.
       </p>
 
       {status.kind === 'rejected' && (

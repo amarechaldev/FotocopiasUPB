@@ -6,18 +6,26 @@ describe('undoResultStep', () => {
     expect(undoResultStep(7, { kind: 'undone' })).toEqual({ kind: 'removed' })
   })
 
-  test('wrong PIN: the attempts left, in Spanish singular and plural', () => {
+  test('wrong PIN: the attempts left before the block, in Spanish singular and plural', () => {
     expect(undoResultStep(7, { kind: 'pin_wrong', attemptsLeft: 2 })).toEqual({
       kind: 'retry',
-      message: 'PIN incorrecto. Le quedan 2 intentos.',
+      message: 'PIN incorrecto. Le quedan 2 intentos; después, su cuenta se bloquea por 10 minutos.',
       unsure: false,
     })
     expect(undoResultStep(7, { kind: 'pin_wrong', attemptsLeft: 1 })).toMatchObject({
-      message: 'PIN incorrecto. Le queda 1 intento.',
+      message: 'PIN incorrecto. Le queda 1 intento; después, su cuenta se bloquea por 10 minutos.',
     })
   })
 
-  test('third wrong PIN: closed, the entry stays saved', () => {
+  test('account blocked (0028): closed, the entry stays saved', () => {
+    expect(undoResultStep(7, { kind: 'account_locked', minutesLeft: 10 })).toEqual({
+      kind: 'closed',
+      message:
+        'Su cuenta está bloqueada por 3 PIN incorrectos seguidos. Intente de nuevo en 10 minutos. El registro n.º 7 sigue guardado. Si hay un error, avise a la encargada.',
+    })
+  })
+
+  test('before 0028, third wrong PIN: closed, the entry stays saved', () => {
     expect(undoResultStep(7, { kind: 'pin_wrong', attemptsLeft: 0 })).toEqual({
       kind: 'closed',
       message:

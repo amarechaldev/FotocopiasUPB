@@ -35,7 +35,7 @@ begin
     'anon has privileges on keep_alive';
   assert not has_table_privilege('authenticated', 'keep_alive', 'select, insert, update, delete, truncate'),
     'authenticated has privileges on keep_alive';
-  assert schema_migration() = '0027', 'schema_migration() should be 0027';
+  assert schema_migration() >= '0027', 'schema_migration() should be 0027 or later';
 end $$;
 
 -- Reached only if every check above passed (the SQL Editor shows the last result).

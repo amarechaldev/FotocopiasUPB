@@ -9,17 +9,17 @@ begin;
 
 -- A test account (name unlikely to exist) and one of its departments.
 create temp table t as
-select create_account('Prueba Controles 0014', '1234', array[a.id], a.id) as account_id,
+select create_account('Prueba Controles 0014', '1470', array[a.id], a.id) as account_id,
        a.id as area_id
 from (select min(id) as id from areas where active) a;
 
 -- Helpers (pg_temp: they disappear with the session) --------------------------------------
 
--- A staff entry with 5 copias; returns its id.
+-- A staff entry with 5 copias; returns its id (since 0028 the answer is {"result": "saved", "id": n}).
 create function pg_temp.staff_entry(p_date date, p_description text) returns bigint
 language sql as $$
-  select register_account_entry(t.account_id, '1234', p_date, t.area_id::smallint,
-                                p_description, 5, '[]')
+  select (register_account_entry(t.account_id, '1470', p_date, t.area_id::smallint,
+                                 p_description, 5, '[]') ->> 'id')::bigint
   from t
 $$;
 
@@ -73,15 +73,10 @@ begin
   -- Dates: the first day of the first period is fine, the day before is not.
   perform pg_temp.expect_staff_error(first_day - 1, 'Exámenes', 'date_before_first_period');
 
-  -- A wrong PIN is still reported first.
-  begin
-    perform register_account_entry(t.account_id, '0000', first_day - 1, t.area_id::smallint,
-                                   'copias', 5, '[]')
-    from t;
-    raise exception 'wrong PIN: expected pin_wrong, but it was saved';
-  exception when others then
-    assert sqlerrm = 'pin_wrong', format('wrong PIN: expected pin_wrong, got %s', sqlerrm);
-  end;
+  -- A wrong PIN is still reported first (since 0028 as an answer, not an error).
+  assert (select register_account_entry(t.account_id, '0000', first_day - 1, t.area_id::smallint,
+                                        'copias', 5, '[]') ->> 'result' from t) = 'pin_wrong',
+    'wrong PIN: expected pin_wrong first';
 
   -- The operator: edits and manual entries use check_entry.
   perform pg_temp.expect_operator_error(first_day, ' Fotocopia ', 'description_vague');

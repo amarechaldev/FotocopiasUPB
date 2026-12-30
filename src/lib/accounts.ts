@@ -1,4 +1,5 @@
 import { SAVE_TIMEOUT_MS } from './entries'
+import { PinRefusedError, pinRefusal } from './entryErrors'
 import { supabase } from './supabase'
 
 export type Account = {
@@ -69,13 +70,21 @@ export async function setNewPin(accountId: number, pin: string): Promise<void> {
   if (error) throw error
 }
 
+// Since 0028, check_own_pin and update_own_account answer a refused PIN ({"result": "pin_wrong",
+// ...}) instead of raising it; thrown here as a PinRefusedError. Before 0028 they answered nothing.
+function throwIfRefused(answer: unknown): void {
+  const refusal = pinRefusal(answer)
+  if (refusal) throw new PinRefusedError(refusal)
+}
+
 // "Mi cuenta" (#30, migration 0019): name + PIN is the login, checked again by every call.
-// Errors: account_invalid, pin_reset_pending, pin_wrong (see ownAccountErrorMessage).
+// Errors: account_invalid, pin_reset_pending, and a PinRefusedError (see ownAccountErrorMessage).
 export async function checkOwnPin(accountId: number, pin: string): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .rpc('check_own_pin', { p_account_id: accountId, p_pin: pin })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
   if (error) throw error
+  throwIfRefused(data)
 }
 
 export type OwnAccountChanges = {
@@ -86,13 +95,13 @@ export type OwnAccountChanges = {
 }
 
 // Saves the person's own name and departments, and the PIN if a new one is given. The new name
-// also goes on all their entries. Same errors as checkOwnPin and createAccount.
+// also goes on all their entries. Same errors as checkOwnPin and createAccount (pin_weak included).
 export async function updateOwnAccount(
   accountId: number,
   pin: string,
   changes: OwnAccountChanges,
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .rpc('update_own_account', {
       p_account_id: accountId,
       p_pin: pin,
@@ -103,6 +112,7 @@ export async function updateOwnAccount(
     })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
   if (error) throw error
+  throwIfRefused(data)
 }
 
 // The person has seen the warning about their archived departments (migration 0021). No PIN: it

@@ -134,9 +134,9 @@ select pg_temp.expect_error($$select rename_area(32000::smallint, 'Prueba Depto 
 -- uno: Alfa by default, B too. dos: B by default. tres: Alfa by default, B too, but archived.
 
 insert into acc values
-  ('uno', create_account('Prueba Listas Uno', '5555', array[pg_temp.area('a'), pg_temp.area('b')], pg_temp.area('a'))),
-  ('dos', create_account('Prueba Listas Dos', '6666', array[pg_temp.area('b')], pg_temp.area('b'))),
-  ('tres', create_account('Prueba Listas Tres', '7777', array[pg_temp.area('a'), pg_temp.area('b')], pg_temp.area('a')));
+  ('uno', create_account('Prueba Listas Uno', '5173', array[pg_temp.area('a'), pg_temp.area('b')], pg_temp.area('a'))),
+  ('dos', create_account('Prueba Listas Dos', '6284', array[pg_temp.area('b')], pg_temp.area('b'))),
+  ('tres', create_account('Prueba Listas Tres', '7395', array[pg_temp.area('a'), pg_temp.area('b')], pg_temp.area('a')));
 update accounts set archived = true where id = pg_temp.account('tres');
 
 insert into e values ('mar', pg_temp.manual('uno', 'b', '2027-03-01'));
@@ -172,7 +172,7 @@ end $$;
 insert into e values ('feb15', pg_temp.manual('uno', 'b', '2027-02-15')),
                      ('feb20', pg_temp.manual('uno', 'b', '2027-02-20'));
 select pg_temp.expect_error($$select pg_temp.manual('uno', 'b', '2027-03-05')$$, 'area_not_valid');
-select pg_temp.expect_error($$select register_account_entry(pg_temp.account('dos'), '6666', '2027-03-05',
+select pg_temp.expect_error($$select register_account_entry(pg_temp.account('dos'), '6284', '2027-03-05',
   pg_temp.area('b'), 'Prueba listas 0021', 1, '[]')$$, 'area_not_valid');
 -- Moving a February entry into March: refused with B, accepted with another department.
 select pg_temp.expect_error(pg_temp.edit_sql('feb20', 'uno', 'b', '2027-03-02'), 'area_not_valid');
@@ -302,7 +302,7 @@ select pg_temp.expect_error($$select delete_area(32000::smallint)$$, 'area_inval
 -- D: no entries, but an account has it.
 insert into d values ('d', create_area('Prueba Depto D'));
 insert into acc values
-  ('cuatro', create_account('Prueba Listas Cuatro', '8888', array[pg_temp.area('d')], pg_temp.area('d')));
+  ('cuatro', create_account('Prueba Listas Cuatro', '8406', array[pg_temp.area('d')], pg_temp.area('d')));
 select pg_temp.expect_error($$select delete_area(pg_temp.area('d'))$$, 'area_has_accounts');
 
 -- C: archived, no entries, no accounts, one usual description of its own ("Prueba con C bis").

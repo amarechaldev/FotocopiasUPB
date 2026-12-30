@@ -1,5 +1,5 @@
 import type { UndoResult } from './entries'
-import { errorCode } from './entryErrors'
+import { errorCode, pinRefusalMessage } from './entryErrors'
 import { errorDetail } from './errorDetail'
 
 // Undoing an entry right after saving it (#20, undo_entry in migration 0025).
@@ -29,12 +29,16 @@ function lockedMessage(entryId: number): string {
   return `PIN incorrecto 3 veces. El registro n.º ${entryId} sigue guardado y ya no se puede deshacer. ${ASK_OPERATOR}`
 }
 
+// Since 0028 wrong PINs count for the whole account (#120): the 3rd blocks it for 10 minutes, longer
+// than the time allowed for an undo, so the entry stays.
 export function undoResultStep(entryId: number, result: UndoResult): UndoStep {
   if (result.kind === 'undone') return { kind: 'removed' }
+  if (result.kind === 'account_locked') {
+    return { kind: 'closed', message: stillSaved(entryId, pinRefusalMessage(result, false)) }
+  }
+  // attempts_left 0: the per-entry lock before 0028 (kept while the migration is not applied yet).
   if (result.attemptsLeft <= 0) return { kind: 'closed', message: lockedMessage(entryId) }
-  const left =
-    result.attemptsLeft === 1 ? 'Le queda 1 intento.' : `Le quedan ${result.attemptsLeft} intentos.`
-  return { kind: 'retry', message: `PIN incorrecto. ${left}`, unsure: false }
+  return { kind: 'retry', message: pinRefusalMessage(result, false), unsure: false }
 }
 
 // After an error. entry_not_found only happens once the entry is gone (e.g. a retry after an undo
@@ -44,7 +48,7 @@ export function undoErrorStep(entryId: number, error: unknown): UndoStep {
   switch (errorCode(error)) {
     case 'entry_not_found':
       return { kind: 'removed' }
-    case 'undo_locked':
+    case 'undo_locked': // before 0028
       return { kind: 'closed', message: lockedMessage(entryId) }
     case 'undo_too_late':
       return { kind: 'closed', message: stillSaved(entryId, 'Ya pasó el tiempo para deshacer.') }

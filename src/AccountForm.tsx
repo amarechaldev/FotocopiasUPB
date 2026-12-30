@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AreaChoices } from './AreaChoices'
 import { noAreas, type AreaSelection } from './domain/areaSelection'
-import { checkPin, pinDigits } from './domain/pin'
+import { PIN_RULE_HINT, checkPin, pinDigits } from './domain/pin'
 import { ACCOUNT_MESSAGES, accountErrorMessage } from './lib/accountErrors'
 import { createAccount } from './lib/accounts'
 import { fetchAreas, type Area } from './lib/entries'
@@ -120,7 +120,9 @@ export function AccountForm({ onCreated }: Props) {
 
       <fieldset>
         <legend>PIN</legend>
-        <p className="hint">Elija 4 números. No los comparta: nadie más puede ver su PIN.</p>
+        <p className="hint">
+          Elija 4 números. {PIN_RULE_HINT} No los comparta: nadie más puede ver su PIN.
+        </p>
 
         {/* Text fields with hidden digits rather than type="password", so that
             Chrome does not offer to save the PIN on the shared device. */}
