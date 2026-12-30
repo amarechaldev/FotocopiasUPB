@@ -54,8 +54,8 @@ export function affectedAccountsWarning(
       main.length === 0
         ? null
         : one(main)
-          ? `Es el área principal de: ${main[0]}. La próxima vez que elija su nombre en la tablet, deberá elegir otra área principal.`
-          : `Es el área principal de: ${main.join(', ')}. La próxima vez que elijan su nombre en la tablet, deberán elegir otra área principal.`,
+          ? `Es el área principal de: ${main[0]}. La próxima vez que elija su nombre para registrar un pedido, deberá elegir otra área principal.`
+          : `Es el área principal de: ${main.join(', ')}. La próxima vez que elijan su nombre para registrar un pedido, deberán elegir otra área principal.`,
     other:
       other.length === 0
         ? null

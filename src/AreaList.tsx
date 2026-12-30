@@ -245,7 +245,7 @@ export function AreaList({ onChanged }: Props) {
 }
 
 // The accounts as they are now, fetched when a panel that depends on them opens: staff may have
-// changed their departments on the tablet since this screen was loaded (found in #103).
+// changed their departments on the shared phone since this screen was loaded (found in #103).
 function useFreshAccounts(): AdminAccount[] | 'loading' | 'failed' {
   const [accounts, setAccounts] = useState<AdminAccount[] | 'loading' | 'failed'>('loading')
   useEffect(() => {
