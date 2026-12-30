@@ -18,7 +18,7 @@ begin
   delete from period_ends;
 
   insert into accounts (name, pin_hash)
-  select name, extensions.crypt('1234', extensions.gen_salt('bf'))
+  select name, extensions.crypt('1470', extensions.gen_salt('bf'))
   from (values
     ('Patricia Rojas'),
     ('Jorge Antezana'),

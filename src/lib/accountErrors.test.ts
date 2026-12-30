@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { accountErrorMessage, ownAccountErrorMessage } from './accountErrors'
+import { accountErrorMessage, isOwnAccountRefusal, ownAccountErrorMessage } from './accountErrors'
+import { PinRefusedError } from './entryErrors'
 
 describe('accountErrorMessage', () => {
   test('duplicate name asks to add something to it', () => {
@@ -57,5 +58,21 @@ describe('ownAccountErrorMessage', () => {
 
   test('connection problems use the usual messages', () => {
     expect(ownAccountErrorMessage(new TypeError('Failed to fetch'))).toBe('Sin conexión a internet')
+  })
+})
+
+describe('PIN security (0028, #120)', () => {
+  test('a weak PIN is explained when creating an account or changing it in Mi cuenta', () => {
+    expect(accountErrorMessage({ message: 'pin_weak' })).toMatch(/^Ese PIN es muy fácil de adivinar/)
+    expect(ownAccountErrorMessage({ message: 'pin_weak' })).toMatch(/^Ese PIN es muy fácil de adivinar/)
+    expect(isOwnAccountRefusal({ message: 'pin_weak' })).toBe(true)
+  })
+
+  test('Mi cuenta: a blocked account gets the minutes, without the notebook', () => {
+    const blocked = new PinRefusedError({ kind: 'account_locked', minutesLeft: 4 })
+    expect(isOwnAccountRefusal(blocked)).toBe(true)
+    expect(ownAccountErrorMessage(blocked)).toBe(
+      'Su cuenta está bloqueada por 3 PIN incorrectos seguidos. Intente de nuevo en 4 minutos.',
+    )
   })
 })

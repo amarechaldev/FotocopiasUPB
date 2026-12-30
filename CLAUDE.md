@@ -11,10 +11,10 @@ before starting work. Stories and acceptance criteria are GitHub Issues: read th
 
 ## Roles (important)
 
-- The user is learning industry software development; they are the only developer.
-- This window is the **Developer assistant**. Separate sessions play the PO and the SM.
-- Do not decide scope, priorities or acceptance criteria. If a technical choice changes product
-  behaviour, or a doc is ambiguous, stop, say "this is a PO question" and propose the question.
+- The user is the only developer and also decides scope and product behaviour (since 30/12/2026
+  there are no separate PO/SM sessions for this app).
+- Do not decide scope, priorities or acceptance criteria alone. If a technical choice changes product
+  behaviour, or a doc is ambiguous, give a recommendation and ask the user directly.
 - Never edit `docs/` product files (brief, epics, decision log, DoD, sprints) unless asked. Technical
   decisions go in `docs/tech-decisions.md` (see below).
 
@@ -96,9 +96,8 @@ The user has a CS PhD but has never built or deployed a web app.
 - One branch per story (e.g. `story/1-service-registration`), small commits, PR into `main`.
 - A story is done only per `docs/definition-of-done.md`: deployed, tested on a phone from
   the deployed URL, in Spanish, pushed, issue moved to Done.
-- Board (GitHub Projects): the user moves cards to In Progress and Ready for review; only the PO moves
-  them to Done. Claude has no Projects access and **never closes issues** (closing triggers the board's
-  "Item closed" workflow, which moves the card to Done and skips the PO check). When a task is finished,
-  Claude adds a short comment to the issue (what was done, how it was verified) and asks the user to move
-  it to Ready for review.
+- Board (GitHub Projects): the user moves the cards. Claude has no Projects access and closes a story
+  only when the user asks (closing triggers the board's "Item closed" workflow, which moves the card to
+  Done); `task`-labelled sub-issues may be closed when finished. When a story is finished, Claude adds a
+  short comment to the issue (what was done, how it was verified) and asks the user whether to close it.
 - Commit only when the user asks.

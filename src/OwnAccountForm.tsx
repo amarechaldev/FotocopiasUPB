@@ -3,8 +3,9 @@ import { AccountPicker } from './AccountPicker'
 import { AreaChoices } from './AreaChoices'
 import type { AreaSelection } from './domain/areaSelection'
 import { cleanName, nameChanged } from './domain/names'
-import { checkOptionalNewPin, pinDigits } from './domain/pin'
+import { PIN_RULE_HINT, checkOptionalNewPin, pinDigits } from './domain/pin'
 import { OWN_ACCOUNT_MESSAGES, ownAccountErrorMessage } from './lib/accountErrors'
+import { errorCode } from './lib/entryErrors'
 import { checkOwnPin, fetchAccounts, updateOwnAccount, type Account } from './lib/accounts'
 import { fetchAreas, type Area } from './lib/entries'
 import { NewPinStep } from './NewPinStep'
@@ -145,11 +146,8 @@ export function OwnAccountForm({ onSaved, onCreateAccount }: Props) {
       const message = ownAccountErrorMessage(error)
       if (message === OWN_ACCOUNT_MESSAGES.pin_reset_pending) {
         showPinReset(session.account.id)
-      } else if (
-        message === OWN_ACCOUNT_MESSAGES.pin_wrong ||
-        message === OWN_ACCOUNT_MESSAGES.account_invalid
-      ) {
-        // The PIN changed or the account was archived meanwhile: sign in again.
+      } else if (['pin_wrong', 'account_locked', 'account_invalid'].includes(errorCode(error))) {
+        // The PIN changed, the account was blocked (#120) or archived meanwhile: sign in again.
         signOut(message)
       } else {
         setProblem({ message }) // name taken, connection…: everything typed is kept
@@ -216,7 +214,7 @@ export function OwnAccountForm({ onSaved, onCreateAccount }: Props) {
           <legend>Cambiar PIN (opcional)</legend>
           <p className="hint">
             Para mantener su PIN actual, deje estos campos vacíos. Para cambiarlo, escriba 4
-            números nuevos dos veces.
+            números nuevos dos veces. {PIN_RULE_HINT}
           </p>
           {/* Hidden digits without type="password" (see AccountForm). */}
           <label>

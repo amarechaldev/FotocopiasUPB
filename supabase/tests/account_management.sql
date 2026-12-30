@@ -34,12 +34,20 @@ begin
 end;
 $$;
 
--- A staff entry of 5 copias, today, with this PIN; returns its id.
+-- A staff entry of 5 copias, today, with this PIN; returns its id. Since 0028 a refused PIN is an
+-- answer ({"result": "pin_wrong", ...}); it is raised here as an error, for expect_error.
 create function pg_temp.entry(p_account_id bigint, p_pin text) returns bigint
-language sql as $$
-  select register_account_entry(p_account_id, p_pin, null,
-                                (select default_area_id from list_accounts_admin()
-                                 where id = p_account_id), 'Prueba cuentas 0018', 5, '[]')
+language plpgsql as $$
+declare
+  answer jsonb := register_account_entry(p_account_id, p_pin, null,
+                                         (select default_area_id from list_accounts_admin()
+                                          where id = p_account_id), 'Prueba cuentas 0018', 5, '[]');
+begin
+  if answer ->> 'result' <> 'saved' then
+    raise exception '%', answer ->> 'result';
+  end if;
+  return (answer ->> 'id')::bigint;
+end;
 $$;
 
 do $$ begin
@@ -52,9 +60,9 @@ select (select min(id) from areas where active) as area_a,
        (select max(id) from areas where active) as area_b;
 
 create temp table acc as
-select create_account('Prueba Cuenta Uno', '1111', array[t.area_a], t.area_a) as one,
-       create_account('Prueba Cuenta Dos', '2222', array[t.area_a], t.area_a) as two,
-       create_account('Prueba Cuenta Tres', '3333', array[t.area_b], t.area_b) as three
+select create_account('Prueba Cuenta Uno', '1357', array[t.area_a], t.area_a) as one,
+       create_account('Prueba Cuenta Dos', '2468', array[t.area_a], t.area_a) as two,
+       create_account('Prueba Cuenta Tres', '3579', array[t.area_b], t.area_b) as three
 from t;
 
 -- Not the operator: every operator function refuses ------------------------------------------
@@ -83,8 +91,8 @@ end $$;
 
 -- Editing -----------------------------------------------------------------------------------
 
-select pg_temp.entry(acc.one, '1111') from acc;
-select pg_temp.entry(acc.one, '1111') from acc;
+select pg_temp.entry(acc.one, '1357') from acc;
+select pg_temp.entry(acc.one, '1357') from acc;
 
 -- Rename, add a department, change the default: all the account's entries get the new name.
 select update_account(acc.one, '  Prueba   Cuenta Uno Bis ', array[t.area_a, t.area_b], t.area_b)
@@ -130,18 +138,18 @@ do $$ begin
   assert not exists (select from list_accounts(), acc where id = acc.two), 'archived: still in the staff list';
   assert (select archived from list_accounts_admin(), acc where id = acc.two), 'archived: not marked';
 end $$;
-select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2222'), 'account_invalid') from acc;
+select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2468'), 'account_invalid') from acc;
 -- Its name stays taken.
 select pg_temp.expect_error(format('select update_account(%s, %L, array[%s]::smallint[], %s::smallint)',
   acc.three, 'Prueba Cuenta Dos', t.area_b, t.area_b), 'name_taken') from acc, t;
-select pg_temp.expect_error('select create_account(''prueba cuenta dos'', ''1234'', array[' || t.area_a
+select pg_temp.expect_error('select create_account(''prueba cuenta dos'', ''1470'', array[' || t.area_a
   || ']::smallint[], ' || t.area_a || '::smallint)', 'name_taken') from t;
 -- Reactivated: back in the list, entries work again.
 select set_account_archived(acc.two, false) from acc;
 do $$ begin
   assert exists (select from list_accounts(), acc where id = acc.two), 'reactivated: not in the staff list';
 end $$;
-select pg_temp.entry(acc.two, '2222') from acc;
+select pg_temp.entry(acc.two, '2468') from acc;
 
 -- Deleting ---------------------------------------------------------------------------------
 
@@ -155,7 +163,7 @@ select pg_temp.expect_error(format('select delete_account(%s)', acc.three), 'acc
 -- PIN reset --------------------------------------------------------------------------------
 
 -- No reset pending: a new PIN cannot be set.
-select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '9999'), 'pin_reset_not_pending') from acc;
+select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '9725'), 'pin_reset_not_pending') from acc;
 
 select set_pin_reset(acc.two, true) from acc;
 do $$ begin
@@ -163,25 +171,25 @@ do $$ begin
   assert (select pin_reset_pending from list_accounts_admin(), acc where id = acc.two), 'reset: not marked';
 end $$;
 -- The old PIN no longer works; a wrong PIN gets the same answer, so nothing is learnt from it.
-select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2222'), 'pin_reset_pending') from acc;
+select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2468'), 'pin_reset_pending') from acc;
 select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '0000'), 'pin_reset_pending') from acc;
 
 -- Cancelled: the old PIN works again.
 select set_pin_reset(acc.two, false) from acc;
-select pg_temp.entry(acc.two, '2222') from acc;
+select pg_temp.entry(acc.two, '2468') from acc;
 
 -- Launched again, then the person chooses a new PIN.
 select set_pin_reset(acc.two, true) from acc;
 select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '12a4'), 'pin_invalid') from acc;
-select set_new_pin(acc.two, '9999') from acc;
-select pg_temp.entry(acc.two, '9999') from acc;
-select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2222'), 'pin_wrong') from acc;
+select set_new_pin(acc.two, '9725') from acc;
+select pg_temp.entry(acc.two, '9725') from acc;
+select pg_temp.expect_error(format('select pg_temp.entry(%s, %L)', acc.two, '2468'), 'pin_wrong') from acc;
 -- Only once: the reset is over.
-select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '5555'), 'pin_reset_not_pending') from acc;
+select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '5173'), 'pin_reset_not_pending') from acc;
 
 -- An archived account cannot set a new PIN, even with a reset pending.
 select set_pin_reset(acc.two, true), set_account_archived(acc.two, true) from acc;
-select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '5555'), 'account_invalid') from acc;
+select pg_temp.expect_error(format('select set_new_pin(%s, %L)', acc.two, '5173'), 'account_invalid') from acc;
 
 -- Reached only if every check above passed (the SQL Editor shows the last result).
 select 'All account management tests passed' as result;
